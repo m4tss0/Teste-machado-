@@ -1,0 +1,91 @@
+diff --git a/src/constantes.inc b/src/constantes.inc
+index a5672b6..bec4470 100644
+--- a/src/constantes.inc
++++ b/src/constantes.inc
+@@ -64,7 +64,7 @@ ROOM_QUARTO2 = 1
+ ROOM_ENFERMARIA = 2
+ ROOM_MAQUINAS = 3             ; reservado: a Sala de Maquinas ainda nao esta nas tabelas de salas.s
+ START_ROOM   = ROOM_SPAWN     ; sala onde o jogo comeca (combina com PLAYER_START_X/Y)
+-NUM_ROOMS    = 3              ; quantas salas existem (aumente ao criar uma sala nova)
++NUM_ROOMS    = 4              ; quantas salas existem (aumente ao criar uma sala nova)
+ 
+ ; nevoa (fog-of-war.s)
+ FOG_SIZE    = 6         ; lado do quadrado visivel, em tiles de 8x8 (minimo 2, maximo 6 com FOG_BUF_MAX = 32)
+diff --git a/src/main.s b/src/main.s
+index 547b455..e6caa97 100644
+--- a/src/main.s
++++ b/src/main.s
+@@ -213,6 +213,7 @@ nmi:
+ .include "mapas/quarto-2.s"
+ .include "mapas/spwan.s"
+ .include "mapas/enfermaria.s"
++.include "mapas/maquinas.s"
+ 
+ .segment "VECTORS"
+ .word nmi
+diff --git a/src/mapas/enfermaria.s b/src/mapas/enfermaria.s
+index 9da8195..c16c7a6 100644
+--- a/src/mapas/enfermaria.s
++++ b/src/mapas/enfermaria.s
+@@ -12,4 +12,5 @@ enfermaria_nametable:
+ ;          botao     x_min x_max y_min y_max  destino        x_novo y_novo
+ enfermaria_doors:
+     .byte  BTN_LEFT, 0,    12,   104,  135,   ROOM_QUARTO2,  208,   120  ; porta da esquerda -> direita do Quarto 2
++    .byte  BTN_UP,   104,  135,  0,    30,    ROOM_MAQUINAS,  112,   204  ; porta de cima -> embaixo da Sala de Maquinas
+     .byte  0                                                              ; fim da lista
+diff --git a/src/mapas/maquinas.s b/src/mapas/maquinas.s
+new file mode 100644
+index 0000000..c866fce
+--- /dev/null
++++ b/src/mapas/maquinas.s
+@@ -0,0 +1,16 @@
++; =============================================================================
++;  maquinas.s - dados da Sala de Maquinas (sala 3)
++; =============================================================================
++.segment "RODATA"
++
++maquinas_palette:
++    .incbin "assets/Sala-Maquinas/Sala-Maquinas.pal"
++maquinas_nametable:
++    .incbin "assets/Sala-Maquinas/Sala-Maquinas.nam"
++
++; portas da Sala de Maquinas (formato em salas.s)
++;          botao     x_min x_max y_min y_max  destino          x_novo y_novo
++maquinas_doors:
++    .byte  BTN_LEFT,  0,    14,   104,  135,   ROOM_SPAWN,      224,   120  ; porta da esquerda -> direita do Spawn
++    .byte  BTN_DOWN,  104,  135,  206,  255,   ROOM_ENFERMARIA, 112,   32   ; porta de baixo -> topo da Enfermaria
++    .byte  0                                                                ; fim da lista
+diff --git a/src/mapas/spwan.s b/src/mapas/spwan.s
+index 2f50408..929c41b 100644
+--- a/src/mapas/spwan.s
++++ b/src/mapas/spwan.s
+@@ -12,4 +12,5 @@ spawn_nametable:
+ ;          botao     x_min x_max y_min y_max  destino        x_novo y_novo
+ spawn_doors:
+     .byte  BTN_DOWN, 104,  135,  206,  255,   ROOM_QUARTO2,  112,   32   ; porta de baixo -> topo do Quarto 2
++    .byte  BTN_RIGHT, 216, 255,  104,  135,   ROOM_MAQUINAS,  18,    120  ; porta da direita -> esquerda da Sala de Maquinas
+     .byte  0                                                              ; fim da lista
+diff --git a/src/salas.s b/src/salas.s
+index 21008a4..a28d628 100644
+--- a/src/salas.s
++++ b/src/salas.s
+@@ -145,11 +145,11 @@
+ .segment "RODATA"
+ 
+ ; tabelas das salas, na ordem dos numeros ROOM_* (0, 1, ...)
+-;                    ROOM_SPAWN          ROOM_QUARTO2         ROOM_ENFERMARIA
+-room_pal_lo:   .byte <spawn_palette,   <quarto2_palette,   <enfermaria_palette
+-room_pal_hi:   .byte >spawn_palette,   >quarto2_palette,   >enfermaria_palette
+-room_nam_lo:   .byte <spawn_nametable, <quarto2_nametable, <enfermaria_nametable
+-room_nam_hi:   .byte >spawn_nametable, >quarto2_nametable, >enfermaria_nametable
+-room_doors_lo: .byte <spawn_doors,     <quarto2_doors,     <enfermaria_doors
+-room_doors_hi: .byte >spawn_doors,     >quarto2_doors,     >enfermaria_doors
+-room_fog:      .byte 1,                1,                  1   ; 1 = sala com nevoa
++;                    ROOM_SPAWN          ROOM_QUARTO2         ROOM_ENFERMARIA        ROOM_MAQUINAS
++room_pal_lo:   .byte <spawn_palette,   <quarto2_palette,   <enfermaria_palette,   <maquinas_palette
++room_pal_hi:   .byte >spawn_palette,   >quarto2_palette,   >enfermaria_palette,   >maquinas_palette
++room_nam_lo:   .byte <spawn_nametable, <quarto2_nametable, <enfermaria_nametable, <maquinas_nametable
++room_nam_hi:   .byte >spawn_nametable, >quarto2_nametable, >enfermaria_nametable, >maquinas_nametable
++room_doors_lo: .byte <spawn_doors,     <quarto2_doors,     <enfermaria_doors,     <maquinas_doors
++room_doors_hi: .byte >spawn_doors,     >quarto2_doors,     >enfermaria_doors,     >maquinas_doors
++room_fog:      .byte 1,                1,                  1,                     1   ; 1 = sala com nevoa
