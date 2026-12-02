@@ -1,6 +1,9 @@
 # Chave verde, portas trancadas e Sala de Máquinas
 
-Conferido contra a `main` do AOC no commit `b9af4a9` (com inimigos, Enfermaria e a animação nova do machado).
+Conferido contra a `main` do AOC no commit `b9af4a9` (com inimigos, Enfermaria e a animação nova do machado). Reconferido no commit `6825052`.
+
+> ### ⚠️ Atualização: o patch 3 (machado) já foi aplicado pelo grupo
+> O commit `6825052` ("Colocar Machado na sala de máquinas com a animação") da `main` do AOC **já tem** o `machado.s` do patch 3, idêntico byte a byte. Por isso, **na `main` atual, o patch 3 dá erro** (`patch failed: src/machado.s:1`) e **não deve ser aplicado**. **Aplique só os patches 1 e 2.** Conferi: 1 e 2 aplicam no AOC `6825052`, compilam e geram a mesma ROM que passou em todos os testes. Se o `git apply` do patch 3 falhar, **é o esperado**, e não precisa fazer nada.
 
 ## O que eu entendi (e o que ficou pronto)
 
@@ -32,12 +35,11 @@ Teste-machado--chaves-portas\SystemFailure-main\SystemFailure-main\chaves_portas
 
 **4. Abra o `cmd` dentro da cópia.** A pasta certa é a que tem o `Makefile` e a pasta `src`. No Explorer, entre nela, clique na barra de endereço, digite `cmd` e aperte Enter.
 
-**5. Aplique os 3 patches, em ordem.** Troque o começo do caminho pelo lugar onde você extraiu o ZIP. Se o caminho tiver espaços, use aspas:
+**5. Aplique os patches 1 e 2, em ordem** (o 3, do machado, **já está na `main`** e dá erro se você tentar). Troque o começo do caminho pelo lugar onde você extraiu o ZIP. Se o caminho tiver espaços, use aspas:
 
 ```
 git apply --ignore-whitespace "C:\caminho\patches\1_ligar_sala_de_maquinas.patch"
 git apply --ignore-whitespace "C:\caminho\patches\2_chaves_tranca_e_desenho_das_portas.patch"
-git apply --ignore-whitespace "C:\caminho\patches\3_machado_na_sala_de_maquinas.patch"
 ```
 
 Cada comando **não mostra nada** quando dá certo. Se der erro, ele **não muda nada** (os patches são aplicados inteiros ou nenhum).
@@ -65,10 +67,9 @@ Abra `build\SystemFailure.nes` no Mesen. Aperte START, vá ao Quarto 2, pegue a 
 
 ### Como desfazer
 
-Na **ordem inversa** (3, depois 2, depois 1), com a mesma opção e o `-R`:
+Na **ordem inversa** (2, depois 1), com a mesma opção e o `-R`. **Não desfaça o patch 3**: o machado já é parte da `main` do grupo e desfazê-lo o tiraria de lá.
 
 ```
-git apply --ignore-whitespace -R "C:\caminho\patches\3_machado_na_sala_de_maquinas.patch"
 git apply --ignore-whitespace -R "C:\caminho\patches\2_chaves_tranca_e_desenho_das_portas.patch"
 git apply --ignore-whitespace -R "C:\caminho\patches\1_ligar_sala_de_maquinas.patch"
 ```
@@ -79,14 +80,13 @@ Isso também apaga os arquivos novos (`portas.s` e `mapas\maquinas.s`). Eu teste
 
 Cada patch só altera poucos arquivos (a tabela abaixo). Os dois arquivos **novos** estão prontos em `arquivos_novos\`: copie `portas.s` para `src\` e `maquinas.s` para `src\mapas\`. Nos outros, as mudanças são pequenas e estão descritas abaixo, arquivo por arquivo. É mais trabalhoso e mais fácil de errar: prefira o git.
 
-## O que alterar na `main` (3 patches, em ordem)
+## O que alterar na `main` (patches 1 e 2; o 3 já foi aplicado)
 
 Resumo (o passo a passo completo, com a opção para o Windows, está na seção acima):
 
 ```
 git apply --ignore-whitespace patches/1_ligar_sala_de_maquinas.patch
 git apply --ignore-whitespace patches/2_chaves_tranca_e_desenho_das_portas.patch
-git apply --ignore-whitespace patches/3_machado_na_sala_de_maquinas.patch
 make
 ```
 
@@ -94,7 +94,7 @@ make
 |---|---|---|---|
 | 1 | `1_ligar_sala_de_maquinas.patch` | `constantes.inc`, `main.s`, `salas.s`, `mapas/spwan.s`, `mapas/enfermaria.s`, **`mapas/maquinas.s` (novo)** | **Liga a Sala de Máquinas** (sala 3) ao jogo e cria as duas passagens. |
 | 2 | `2_chaves_tranca_e_desenho_das_portas.patch` | `chaves.s`, `fog-of-war.s`, `main.s`, `salas.s`, **`portas.s` (novo)** | Pegar a chave, acender o HUD, **trancar** as portas e **trocar o desenho**. |
-| 3 | `3_machado_na_sala_de_maquinas.patch` | `machado.s` | O machado só na Sala de Máquinas, flutuando (já combinado antes). |
+| 3 | `3_machado_na_sala_de_maquinas.patch` | `machado.s` | O machado só na Sala de Máquinas, flutuando. **Já foi aplicado pelo grupo** (commit `6825052`): não aplique de novo. Ficou aqui só como registro. |
 
 O patch **2 depende do 1** (ele edita a tabela de salas que o 1 cria). O 3 é independente. Se vocês **já têm a Sala de Máquinas ligada** na versão local, pulem o 1: mas aí as **passagens** que ele cria (veja "Se vocês já ligaram a sala") precisam estar iguais.
 
@@ -163,7 +163,7 @@ Eu testei só contra a `main` (onde ela **não** está ligada). Se a sua versão
 
 Tudo com o `ca65`/`ld65` reais (versão 2.19) e o `make` do AOC, rodando as ROMs num simulador de NES meu:
 
-- **Aplicar os 3 patches em ordem** num AOC limpo e compilar gera uma ROM **idêntica** à que passou em todos os testes (`jogo_AOC_com_chaves_e_portas.nes`).
+- **Aplicar os patches 1 e 2** na `main` atual (`6825052`, que já tem o machado) e compilar gera uma ROM **idêntica** à que passou em todos os testes (`jogo_AOC_com_chaves_e_portas.nes`). Isso vale também para os 3 patches em ordem, num AOC de antes do machado.
 - **As 4 passagens** (Spawn↔Máquinas, Enfermaria↔Máquinas) funcionam **nos dois sentidos com a chave**, e o personagem não fica preso na chegada.
 - **Sem a chave**, as duas entradas da Sala de Máquinas ficam **trancadas**, e as outras portas continuam livres.
 - **Pegar a chave** nos 3 lugares possíveis: ela some, o ícone do HUD acende e o ícone azul continua apagado. O HUD fica aceso ao trocar de sala.
