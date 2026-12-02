@@ -1,5 +1,9 @@
 # Patch 4: névoa nos itens, ícone verde, painel de baixo e chave azul
 
+> **Atualização:** o item 3 abaixo (painel de baixo da Máquinas sempre fechado) foi **substituído pelo patch 5**, na pasta
+> `portas_abrem_ao_usar/`: agora todas as portas começam fechadas e abrem quando o jogador as usa. Os outros itens
+> (névoa, ícone verde, chave azul) continuam valendo como descritos aqui.
+
 Este patch vale para a `main` do AOC no commit **25406bb** ("Mecânica Chave Verde"). Ele **não** repete os
 patches 1, 2 e 3 (a pasta `chaves_portas/` desta branch já está aplicada na main; pode ignorar).
 
