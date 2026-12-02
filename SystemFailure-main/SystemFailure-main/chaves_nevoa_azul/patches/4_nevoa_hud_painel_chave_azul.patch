@@ -1,0 +1,148 @@
+diff --git a/src/chaves.s b/src/chaves.s
+index 3ff717f..17bee30 100644
+--- a/src/chaves.s
++++ b/src/chaves.s
+@@ -6,6 +6,8 @@
+ ;      so aparece na sala dela (nas outras ela fica escondida).
+ ;    - Cada chave tem 3 LUGARES POSSIVEIS (os circulos vermelhos do mapa). A cada partida,
+ ;      quando o jogador aperta START, cada chave sorteia 1 dos seus 3 lugares e fica nele.
++;    - A chave fica ESCONDIDA pela nevoa: so aparece quando o personagem chega perto o bastante
++;      para revelar o tile do meio dela (a mesma regra do inimigo mascarado, in_revelado).
+ ;    - A chave flutua: sobe e desce de 1 em 1 pixel, em degraus (estilo jogo antigo).
+ ;          passo:      0  1  2  3  4  5  6  7        (cada passo dura 8 quadros)
+ ;          sobe (px):  0  1  2  3  3  2  1  0        (ciclo de 64 quadros; a azul comeca 4 passos adiante)
+@@ -165,7 +167,7 @@ ck_n:       .res 1          ; numero da chave que acabou de ser pega (hud_give_i
+     lda ck_tab_y, y         ; A <- Y desse lugar (a chave no chao). X, Y intactos
+     sta ck_y                ; [ck_y] <- A. A, X, Y intactos
+ 
+-    ; --- esta chave pode ser pega? (ck_tab_item = 0 significa "ainda nao"; a chave azul fica assim por enquanto) ---
++    ; --- esta chave pode ser pega? (ck_tab_item = 0 significa "ainda nao da pra pegar") ---
+     lda ck_tab_item, x      ; A <- bit do item desta chave (ITEM_KEY_GREEN...), ou 0. X, Y intactos
+     beq @desenha            ; 0? so desenha, nao da pra pegar. A, X, Y intactos
+     and items               ; A <- esse bit, se o jogador ja o tem. Z = 1 se nao tem. X, Y intactos
+@@ -203,6 +205,32 @@ ck_n:       .res 1          ; numero da chave que acabou de ser pega (hud_give_i
+     rts                     ; volta. A = $FF
+ 
+ @desenha:
++    ; --- escondida na nevoa: so aparece quando o personagem revela o tile do meio dela ---
++    lda ck_x                ; A <- X da chave. X, Y intactos
++    clc                     ; C <- 0. A, X, Y intactos
++    adc #8                  ; A <- X do meio da chave. X, Y intactos
++    lsr a                   ; A <- A / 2. X, Y intactos
++    lsr a                   ; A <- A / 4. X, Y intactos
++    lsr a                   ; A <- A / 8: coluna do tile do meio. X, Y intactos
++    stx ck_n                ; guarda o numero da chave (in_revelado altera X e Y). A, X, Y intactos
++    tax                     ; X <- coluna do tile. A, Y intactos
++    lda ck_y                ; A <- Y da chave no chao. X, Y intactos
++    clc                     ; C <- 0. A, X, Y intactos
++    adc #8                  ; A <- Y do meio da chave. X, Y intactos
++    lsr a                   ; A <- A / 2. X, Y intactos
++    lsr a                   ; A <- A / 4. X, Y intactos
++    lsr a                   ; A <- A / 8: linha do tile do meio. X, Y intactos
++    jsr in_revelado         ; C = 1 se o tile ja foi revelado (ou se a sala nao tem nevoa). Altera A, X, Y
++    ldx ck_n                ; X <- numero da chave de volta. A, Y intactos
++    bcs @mostra             ; revelado? desenha. A, X, Y intactos
++    jsr ck_oam_idx          ; Y <- posicao desta chave na OAM. Altera A, Y. X intacto
++    lda #$FF                ; A <- $FF: Y fora da tela. X, Y intactos
++    sta OAM+0, y            ; [OAM+0] <- A: esconde cima/esquerda. A, X, Y intactos
++    sta OAM+4, y            ; [OAM+4] <- A: esconde cima/direita. A, X, Y intactos
++    sta OAM+8, y            ; [OAM+8] <- A: esconde baixo/esquerda. A, X, Y intactos
++    sta OAM+12, y           ; [OAM+12] <- A: esconde baixo/direita. A, X, Y intactos
++    rts                     ; volta. A = $FF
++@mostra:
+ 
+     ; --- quanto a chave subiu neste quadro (0 a 3 pixels) ---
+     lda anim_timer          ; A <- relogio das animacoes. X, Y intactos
+@@ -272,9 +300,8 @@ ck_tab_tile:  .byte $30, $32        ; tile de cima/esquerda (verde $30-$41, azul
+ ck_tab_attr:  .byte $01, $00        ; paleta de sprite: 1 = verde, 0 = azul (as que o ppu.s ja tem)
+ ck_tab_fase:  .byte   0,   4        ; em que passo do ciclo a chave comeca (a azul esta no meio)
+ ck_tab_ini:   .byte   0, CK_LUGARES  ; onde comecam os lugares de cada chave nas tabelas abaixo
+-; item que cada chave da ao jogador ao ser pega. 0 = ainda nao da pra pegar.
+-; A CHAVE AZUL fica em 0 por enquanto: quando for a hora, troque o 0 por ITEM_KEY_BLUE.
+-ck_tab_item:  .byte ITEM_KEY_GREEN, 0
++; item que cada chave da ao jogador ao ser pega (0 = essa chave ainda nao da pra pegar).
++ck_tab_item:  .byte ITEM_KEY_GREEN, ITEM_KEY_BLUE
+ 
+ ; ---- LUGARES POSSIVEIS: 3 para a chave verde, depois 3 para a azul ----
+ ; (X, Y) e o canto de cima/esquerda da chave NO CHAO, em pixels. Sao os circulos vermelhos do mapa.
+diff --git a/src/constantes.inc b/src/constantes.inc
+index bec4470..990a47f 100644
+--- a/src/constantes.inc
++++ b/src/constantes.inc
+@@ -98,7 +98,8 @@ HUD_COL_SCORE   = 26    ; 6 digitos: colunas 26 a 31
+ HUD_TILE_0      = $2A   ; digito 0 (1 = $2B, ..., 9 = $33)
+ HUD_HEART_FULL  = $35
+ HUD_HEART_EMPTY = $36
+-HUD_TILE_KEY    = $37
++HUD_TILE_KEY    = $37                ; icone da chave azul (cor = indice 2 da paleta 3 = azul)
++HUD_TILE_KEY_G  = $3A                ; icone da chave VERDE: o mesmo desenho, no indice 1 (verde na paleta 2 de cada sala)
+ HUD_TILE_AXE    = $38
+ 
+ ; itens (bits da variavel items)
+diff --git a/src/hud.s b/src/hud.s
+index 8f722bb..c1a8e5c 100644
+--- a/src/hud.s
++++ b/src/hud.s
+@@ -165,7 +165,7 @@
+     lda items
+     and #ITEM_KEY_GREEN
+     beq :+
+-    lda #HUD_TILE_KEY
++    lda #HUD_TILE_KEY_G
+     sta hud_buf + (HUD_COL_KEY_GREEN - HUD_COL)
+ :
+     lda items
+diff --git a/src/machado.s b/src/machado.s
+index 5610017..d512cde 100644
+--- a/src/machado.s
++++ b/src/machado.s
+@@ -93,6 +93,14 @@ ax_vdy:     .res 1          ; deslocamento Y do quadro em relacao ao personagem
+     ldx #AX_OAM_CHAO        ; X <- onde ficam os sprites do chao na OAM. A, Y intactos
+     jmp ax_hide             ; outra sala: esconde o machado do chao e volta (o rts do ax_hide). Altera A
+ @no_chao:
++    ; --- escondido na nevoa: so aparece quando o personagem revela o tile do meio dele ---
++    ldx #((AX_ITEM_X + 8) / 8) ; X <- coluna do tile do meio do machado. A, Y intactos
++    lda #((AX_ITEM_Y + 8) / 8) ; A <- linha do tile do meio. X, Y intactos
++    jsr in_revelado         ; C = 1 se o tile ja foi revelado (ou se a sala nao tem nevoa). Altera A, X, Y
++    bcs @revelado           ; revelado? desenha. A, X, Y intactos
++    ldx #AX_OAM_CHAO        ; X <- onde ficam os sprites do chao na OAM. A, Y intactos
++    jmp ax_hide             ; escondido: esconde o machado do chao e volta (o rts do ax_hide). Altera A
++@revelado:
+     ldx #AX_QUADRO_CHAO     ; X <- quadro do machado no chao (15). A, Y intactos
+     lda ax_tab_tile,x       ; A <- tile de cima/esquerda desse quadro. X, Y intactos
+     sta ax_tile             ; [ax_tile] <- A. A, X, Y intactos
+diff --git a/src/portas.s b/src/portas.s
+index 6992e3f..468235f 100644
+--- a/src/portas.s
++++ b/src/portas.s
+@@ -48,6 +48,13 @@ porta_x:    .res 1          ; guarda o X de quem chamou porta_tile
+     ldx porta_x             ; nao e tile de porta: devolve o X do chamador. A, Y intactos
+     rts                     ; volta com A = tile original (A nao mudou durante a procura)
+ @achou:
++    lda porta_tab_sem, x    ; A <- sala em que esta linha NAO troca o desenho ($FF = troca em todas). X, Y intactos
++    cmp room                ; e a sala em que o jogador esta? Z = 1 se sim. X, Y intactos
++    bne @troca              ; nao? segue a regra normal. A, X, Y intactos
++    lda porta_tab_tile, x   ; A <- o tile como esta no mapa (sem trocar). X, Y intactos
++    ldx porta_x             ; X <- X do chamador. A, Y intactos
++    rts                     ; volta com A = tile original do mapa
++@troca:
+     lda items               ; A <- itens do jogador. X, Y intactos
+     and porta_tab_item, x   ; A <- bit do item que abre esta porta, se o jogador o tem. Z = 1 se nao. X, Y intactos
+     beq @fechada            ; nao tem a chave? usa o tile de porta fechada. A, X, Y intactos
+@@ -121,6 +128,16 @@ porta_tab_item:
+     .repeat PORTA_QTD
+     .byte ITEM_KEY_GREEN
+     .endrepeat
++; coluna 5: sala em que o desenho NAO troca (fica sempre como esta no mapa). $FF = troca em todas as salas.
++; O painel de BAIXO da Sala de Maquinas (mesmos tiles $AC..$BF do painel de cima da Enfermaria) fica sempre
++; como no mapa: fechado, com as 3 luzes.
++porta_tab_sem:
++    .repeat 16
++    .byte $FF               ; portas verticais (Maquinas esq. e Spawn dir.): trocam em todas as salas
++    .endrepeat
++    .repeat 8
++    .byte ROOM_MAQUINAS     ; painel horizontal: na Sala de Maquinas nao troca
++    .endrepeat
+ 
+ ; ---- A TRANCA: itens que o jogador precisa ter para ENTRAR em cada sala -----------------------------
+ ; Uma linha por sala, na ordem dos numeros ROOM_* (0, 1, 2...). 0 = a sala abre sem nada.
