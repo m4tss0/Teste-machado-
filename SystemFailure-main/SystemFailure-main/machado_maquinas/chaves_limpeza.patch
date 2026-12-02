@@ -1,0 +1,17 @@
+diff --git a/src/chaves.s b/src/chaves.s
+index c5ef803..434d143 100644
+--- a/src/chaves.s
++++ b/src/chaves.s
+@@ -38,11 +38,7 @@
+ CK_OAM     = $30            ; byte da OAM onde ficam os sprites da chave 0; a chave 1 vem 16 bytes depois
+ CK_LUGARES = 3              ; quantos lugares possiveis cada chave tem
+ 
+-; A Sala de Maquinas ainda nao esta ligada ao jogo. Quando voces criarem a constante ROOM_MAQUINAS
+-; no constantes.inc (junto de ROOM_SPAWN e ROOM_QUARTO2), esta linha deixa de valer sozinha.
+-.ifndef ROOM_MAQUINAS
+-ROOM_MAQUINAS = 2
+-.endif
++; A sala da chave azul usa ROOM_MAQUINAS, que ja existe no constantes.inc.
+ 
+ ; -----------------------------------------------------------------------------
+ ;  Variaveis na Zero Page (5 bytes)

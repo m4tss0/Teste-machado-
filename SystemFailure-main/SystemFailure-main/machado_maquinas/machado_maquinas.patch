@@ -1,17 +1,10 @@
 diff --git a/src/machado.s b/src/machado.s
-index c775dc2..fb0cb12 100644
+index 05c4641..5610017 100644
 --- a/src/machado.s
 +++ b/src/machado.s
-@@ -1,12 +1,21 @@
+@@ -1,12 +1,14 @@
  
-+; -----------------------------------------------------------------------------
-+;  A Sala de Maquinas: se o constantes.inc ainda nao tem ROOM_MAQUINAS, define aqui (e a sala numero 2,
-+;  a terceira nas tabelas room_* de salas.s). O chaves.s faz a mesma coisa, e nao conflita.
-+; -----------------------------------------------------------------------------
-+.ifndef ROOM_MAQUINAS
-+ROOM_MAQUINAS = 2
-+.endif
-+
++; A sala do machado (AX_SALA) usa ROOM_MAQUINAS, que ja existe no constantes.inc.
  ; -----------------------------------------------------------------------------
  ;  CONFIGURACAO (so aqui voce mexe)
  ; -----------------------------------------------------------------------------
@@ -26,7 +19,7 @@ index c775dc2..fb0cb12 100644
  AX_PERTO     = 12           ; distancia (pixels) para o personagem "pegar" o machado
  AX_QUADRO_CHAO = 15         ; numero do quadro do machado no chao (os de 0 a 14 sao os da mao)
  
-@@ -46,6 +55,9 @@ ax_vdy:     .res 1          ; deslocamento Y do quadro em relacao ao personagem
+@@ -46,6 +48,9 @@ ax_vdy:     .res 1          ; deslocamento Y do quadro em relacao ao personagem
  .proc machado_update
      lda ax_have             ; A <- 1 se o personagem ja esta com o machado. X, Y intactos
      bne @desenha            ; ja pegou? nao precisa testar de novo. A, X, Y intactos
@@ -36,7 +29,7 @@ index c775dc2..fb0cb12 100644
  
      ; --- perto em X?  |player_x - AX_ITEM_X| < AX_PERTO  (conta em 8 bits, sem sinal) ---
      lda player_x            ; A <- X do personagem. X, Y intactos
-@@ -81,14 +93,29 @@ ax_vdy:     .res 1          ; deslocamento Y do quadro em relacao ao personagem
+@@ -81,14 +86,29 @@ ax_vdy:     .res 1          ; deslocamento Y do quadro em relacao ao personagem
      lda ax_have             ; A <- 0 (no chao) ou 1 (na mao). X, Y intactos
      bne @na_mao             ; esta com o personagem? desenha na mao. A, X, Y intactos
  
@@ -69,7 +62,7 @@ index c775dc2..fb0cb12 100644
      lda #$00                ; A <- 0. X, Y intactos
      sta ax_flip             ; [ax_flip] <- 0: sem espelhar. A, X, Y intactos
      ldx #AX_OAM_CHAO        ; X <- posicao do machado do chao na OAM. A, Y intactos
-@@ -260,6 +287,10 @@ ax_vdy:     .res 1          ; deslocamento Y do quadro em relacao ao personagem
+@@ -269,6 +289,10 @@ ax_vdy:     .res 1          ; deslocamento Y do quadro em relacao ao personagem
  ; Valor = 5 * conjunto:  0 = "direita" (a esquerda usa o mesmo, espelhado) | 5 = "baixo" | 10 = "cima"
  ax_tab_set:  .byte 5, 10, 0, 0
  
