@@ -16,14 +16,77 @@ A porta da esquerda da Sala de Máquinas, **fechada** (sem a chave) e **aberta**
 
 ![fechada](maquinas_porta_fechada.png) ![aberta](maquinas_porta_aberta.png)
 
-## O que alterar na `main` (3 patches, em ordem)
+## Como aplicar os patches (passo a passo, no Windows)
 
-Na pasta do AOC, com o git instalado:
+Um **patch** é um arquivo `.patch` que descreve as mudanças em linhas: o `git apply` faz essas mudanças nos seus arquivos. Você **não precisa** do projeto clonado com o git, só de uma pasta com o AOC.
+
+**1. Baixe os patches.** Baixe o ZIP desta branch: https://github.com/m4tss0/Teste-machado-/archive/refs/heads/chaves-portas.zip e extraia. Os patches ficam em:
 
 ```
-git apply patches/1_ligar_sala_de_maquinas.patch
-git apply patches/2_chaves_tranca_e_desenho_das_portas.patch
-git apply patches/3_machado_na_sala_de_maquinas.patch
+Teste-machado--chaves-portas\SystemFailure-main\SystemFailure-main\chaves_portas\patches\
+```
+
+**2. Veja se o git está instalado.** Abra o `cmd` e rode `git --version`. Se aparecer uma versão, siga. Se der "não é reconhecido", instale o Git for Windows (https://git-scm.com/download/win) e abra um `cmd` novo.
+
+**3. Faça uma cópia do seu AOC** (por exemplo `AOC-teste`) e **teste lá primeiro**. Assim o seu AOC não é tocado, e, se algo der errado, é só apagar a cópia.
+
+**4. Abra o `cmd` dentro da cópia.** A pasta certa é a que tem o `Makefile` e a pasta `src`. No Explorer, entre nela, clique na barra de endereço, digite `cmd` e aperte Enter.
+
+**5. Aplique os 3 patches, em ordem.** Troque o começo do caminho pelo lugar onde você extraiu o ZIP. Se o caminho tiver espaços, use aspas:
+
+```
+git apply --ignore-whitespace "C:\caminho\patches\1_ligar_sala_de_maquinas.patch"
+git apply --ignore-whitespace "C:\caminho\patches\2_chaves_tranca_e_desenho_das_portas.patch"
+git apply --ignore-whitespace "C:\caminho\patches\3_machado_na_sala_de_maquinas.patch"
+```
+
+Cada comando **não mostra nada** quando dá certo. Se der erro, ele **não muda nada** (os patches são aplicados inteiros ou nenhum).
+
+Por que `--ignore-whitespace`? No Windows os arquivos costumam ter quebras de linha do tipo CRLF e os patches têm LF. Sem essa opção o `git apply` recusa com `patch does not apply`. Eu testei os 3 patches em arquivos CRLF: com a opção, aplicam e a ROM compilada sai idêntica. Os arquivos ficam com as duas quebras de linha misturadas, o que é só estético e não atrapalha o `ca65`.
+
+**6. Compile e teste.**
+
+```
+make
+```
+
+Abra `build\SystemFailure.nes` no Mesen. Aperte START, vá ao Quarto 2, pegue a chave verde (o ícone acende lá em cima) e volte à porta da direita do Spawn.
+
+**7. Só depois de testar**, faça o commit no seu AOC (de preferência numa branch nova, como `chaves-portas`).
+
+### Se der erro
+
+| Mensagem | O que significa | O que fazer |
+|---|---|---|
+| `patch does not apply` | O arquivo não está como o patch espera: o `main.s` ou outro já mudou, ou é a ordem errada. | Confira se aplicou **1, depois 2, depois 3**. O 2 só funciona depois do 1. Se a `main` mudou nessas linhas, avise e eu refaço. |
+| `already exists in working directory` | Aquele patch já foi aplicado. | Não aplique de novo. |
+| `git não é reconhecido` | O git não está instalado, ou o `cmd` foi aberto antes de instalar. | Instale e abra outro `cmd`. |
+| `make: ca65: ...` | O `cc65` não está no PATH deste `cmd`. | `set PATH=C:\cc65\bin;%PATH%` (ajuste o caminho). |
+
+### Como desfazer
+
+Na **ordem inversa** (3, depois 2, depois 1), com a mesma opção e o `-R`:
+
+```
+git apply --ignore-whitespace -R "C:\caminho\patches\3_machado_na_sala_de_maquinas.patch"
+git apply --ignore-whitespace -R "C:\caminho\patches\2_chaves_tranca_e_desenho_das_portas.patch"
+git apply --ignore-whitespace -R "C:\caminho\patches\1_ligar_sala_de_maquinas.patch"
+```
+
+Isso também apaga os arquivos novos (`portas.s` e `mapas\maquinas.s`). Eu testei: depois de desfazer, os arquivos voltam ao conteúdo original.
+
+### Sem o git (alternativa)
+
+Cada patch só altera poucos arquivos (a tabela abaixo). Os dois arquivos **novos** estão prontos em `arquivos_novos\`: copie `portas.s` para `src\` e `maquinas.s` para `src\mapas\`. Nos outros, as mudanças são pequenas e estão descritas abaixo, arquivo por arquivo. É mais trabalhoso e mais fácil de errar: prefira o git.
+
+## O que alterar na `main` (3 patches, em ordem)
+
+Resumo (o passo a passo completo, com a opção para o Windows, está na seção acima):
+
+```
+git apply --ignore-whitespace patches/1_ligar_sala_de_maquinas.patch
+git apply --ignore-whitespace patches/2_chaves_tranca_e_desenho_das_portas.patch
+git apply --ignore-whitespace patches/3_machado_na_sala_de_maquinas.patch
 make
 ```
 
@@ -35,7 +98,7 @@ make
 
 O patch **2 depende do 1** (ele edita a tabela de salas que o 1 cria). O 3 é independente. Se vocês **já têm a Sala de Máquinas ligada** na versão local, pulem o 1: mas aí as **passagens** que ele cria (veja "Se vocês já ligaram a sala") precisam estar iguais.
 
-**Sem o git?** Os dois arquivos novos estão prontos em `arquivos_novos/` (`portas.s` e `maquinas.s`): copie para `src/` e `src/mapas/`. As edições nos outros arquivos estão listadas abaixo.
+**Sem o git?** Veja "Sem o git (alternativa)" acima.
 
 ### O que cada patch faz, arquivo por arquivo
 
