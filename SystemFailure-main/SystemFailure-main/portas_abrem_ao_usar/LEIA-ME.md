@@ -64,7 +64,7 @@ Se o `--check` der `patch does not apply`, o patch 4 não está aplicado nessa p
 use o arquivo que junta os dois, sobre a main `25406bb`:
 
 ```
-git apply --ignore-whitespace C:\caminho\patch5\patches\4_e_5_juntos_sobre_a_main.patch
+git apply --ignore-whitespace C:\caminho\patch5\patches\4_5_6_juntos_sobre_a_main.patch
 copy /Y C:\caminho\patch5\..\chaves_nevoa_azul\arquivos_novos\Rooms.chr assets\Tiles\Rooms.chr
 make
 ```
