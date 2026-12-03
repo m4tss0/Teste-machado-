@@ -1,0 +1,91 @@
+diff --git a/src/chaves.s b/src/chaves.s
+index 17bee30..13ab31d 100644
+--- a/src/chaves.s
++++ b/src/chaves.s
+@@ -25,8 +25,10 @@
+ ;     state_game:    jsr chaves_update   (depois de jsr machado_update)
+ ;
+ ;  Depende dos nomes do jogo: OAM, anim_timer, room, ROOM_QUARTO2 (e ROOM_MAQUINAS, ver abaixo).
+-;  O desenho esta nos tiles $30-$33 e $40-$43 do TitleSprites.chr; as cores vem das paletas de
+-;  sprite que o jogo ja tem (verde = paleta 1, azul = paleta 0).
++;  O desenho esta nos tiles $30-$31 e $40-$41 do TitleSprites.chr (as duas chaves usam o mesmo desenho);
++;  as cores vem das paletas de sprite que o jogo ja tem: verde = paleta 1, a chave "azul" = paleta 2
++;  (a do zumbi: $06 contorno, $16 vermelho, $30 brilho), por isso ela aparece VERMELHA.
++;  O nome no codigo continua "azul" (ITEM_KEY_BLUE, ck_spot+1) para nao mexer no resto do jogo.
+ ;
+ ;  OAM: personagem $00-$0F | machado $10-$2F | CHAVES $30-$4F (2 chaves x 16 bytes)
+ ;
+@@ -268,7 +270,7 @@ ck_n:       .res 1          ; numero da chave que acabou de ser pega (hud_give_i
+     sta OAM+15, y           ; [OAM+15] <- A: baixo/direita. A, X, Y intactos
+ 
+     ; --- atributos: so a paleta (a chave nao e espelhada) ---
+-    lda ck_tab_attr, x      ; A <- paleta de sprite desta chave (1 = verde, 0 = azul). X, Y intactos
++    lda ck_tab_attr, x      ; A <- paleta de sprite desta chave (1 = verde, 2 = vermelha). X, Y intactos
+     sta OAM+2, y            ; [OAM+2] <- A. A, X, Y intactos
+     sta OAM+6, y            ; [OAM+6] <- A. A, X, Y intactos
+     sta OAM+10, y           ; [OAM+10] <- A. A, X, Y intactos
+@@ -296,8 +298,8 @@ ck_n:       .res 1          ; numero da chave que acabou de ser pega (hud_give_i
+ 
+ ; ---- uma entrada por chave: [0] = VERDE, [1] = AZUL ----
+ ck_tab_sala:  .byte ROOM_QUARTO2, ROOM_MAQUINAS     ; sala em que cada chave aparece
+-ck_tab_tile:  .byte $30, $32        ; tile de cima/esquerda (verde $30-$41, azul $32-$43)
+-ck_tab_attr:  .byte $01, $00        ; paleta de sprite: 1 = verde, 0 = azul (as que o ppu.s ja tem)
++ck_tab_tile:  .byte $30, $30        ; tile de cima/esquerda: as duas usam o desenho $30-$31 / $40-$41
++ck_tab_attr:  .byte $01, $02        ; paleta de sprite: 1 = verde, 2 = vermelha (as que o ppu.s ja tem)
+ ck_tab_fase:  .byte   0,   4        ; em que passo do ciclo a chave comeca (a azul esta no meio)
+ ck_tab_ini:   .byte   0, CK_LUGARES  ; onde comecam os lugares de cada chave nas tabelas abaixo
+ ; item que cada chave da ao jogador ao ser pega (0 = essa chave ainda nao da pra pegar).
+diff --git a/src/constantes.inc b/src/constantes.inc
+index 990a47f..7157f6a 100644
+--- a/src/constantes.inc
++++ b/src/constantes.inc
+@@ -98,7 +98,7 @@ HUD_COL_SCORE   = 26    ; 6 digitos: colunas 26 a 31
+ HUD_TILE_0      = $2A   ; digito 0 (1 = $2B, ..., 9 = $33)
+ HUD_HEART_FULL  = $35
+ HUD_HEART_EMPTY = $36
+-HUD_TILE_KEY    = $37                ; icone da chave azul (cor = indice 2 da paleta 3 = azul)
++HUD_TILE_KEY    = $3A                ; icone da chave "azul", desenhada VERMELHA: indice 1 da paleta 0 ($16, o vermelho dos coracoes)
+ HUD_TILE_KEY_G  = $3A                ; icone da chave VERDE: o mesmo desenho, no indice 1 (verde na paleta 2 de cada sala)
+ HUD_TILE_AXE    = $38
+ 
+diff --git a/src/hud.s b/src/hud.s
+index c1a8e5c..f62fbe2 100644
+--- a/src/hud.s
++++ b/src/hud.s
+@@ -6,7 +6,7 @@
+ ;  e mandada pra PPU:
+ ;    col 11-13  coracoes      HUD_HEART_FULL / HUD_HEART_EMPTY
+ ;    col 15     chave verde   (paleta da coluna ja e verde no atributo)
+-;    col 17     chave azul
++;    col 17     chave "azul", desenhada VERMELHA (hud_room_setup poe a paleta 0 nessa coluna)
+ ;    col 19     machado
+ ;    col 22-25  "PTS:"
+ ;    col 26-31  pontos, 6 digitos
+@@ -238,6 +238,27 @@
+     cpy #32
+     bne @linha0
+ 
++    ; --- coluna 17 (icone da chave vermelha) na paleta 0, a que tem o vermelho $16 no indice 1 ---
++    ; O byte de atributo $23C4 cobre as colunas 16 a 19, linhas 0 a 3. Os bits 0-1 sao o bloco
++    ; das colunas 16-17, linhas 0-1: so o icone da chave usa esse bloco (a linha 1 ali e vazia).
++    ; Os outros 6 bits ficam como estao no mapa da sala.
++    lda map_ptr             ; A <- endereco do mapa da sala (parte baixa). X, Y intactos
++    sta ptr                 ; [ptr] <- A. A, X, Y intactos
++    lda map_ptr+1           ; A <- endereco do mapa (parte alta). X, Y intactos
++    clc                     ; C <- 0. A, X, Y intactos
++    adc #$03                ; A <- parte alta + 3: ptr = mapa + $300. X, Y intactos
++    sta ptr+1               ; [ptr+1] <- A. A, X, Y intactos
++    ldy #$C4                ; Y <- $C4: mapa + $3C4 = o byte de atributo $23C4. A, X intactos
++    lda (ptr), y            ; A <- atributo como esta no mapa. X, Y intactos
++    and #%11111100          ; A <- o mesmo, com o bloco das colunas 16-17 na paleta 0. X, Y intactos
++    tax                     ; X <- A (o $2006 abaixo usa A). A, Y intactos
++    lda $2002               ; zera o latch do $2006. X, Y intactos
++    lda #$23                ; A <- $23. X, Y intactos
++    sta $2006               ; PPU endereco (alto). A, X, Y intactos
++    lda #$C4                ; A <- $C4. X, Y intactos
++    sta $2006               ; PPU endereco (baixo) = $23C4. A, X, Y intactos
++    stx $2007               ; [$23C4] <- X: grava o atributo. A, X, Y intactos
++
+     jsr hud_build
+     jmp hud_flush
+ .endproc
