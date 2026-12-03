@@ -1,0 +1,34 @@
+diff --git a/src/portas.s b/src/portas.s
+index 93a9b35..436d026 100644
+--- a/src/portas.s
++++ b/src/portas.s
+@@ -212,9 +212,10 @@ porta_h:    .res 1          ; linhas que faltam
+ .segment "RODATA"
+ 
+ ; ---- porta VERTICAL da Sala de Maquinas (lado esquerdo) e do Spawn (lado direito) ----
+-; ABERTA = a porta verde que ja esta no mapa. FECHADA = a porta cinza com parafusos ($4E..$7F).
+-; O desenho da porta tem 2 tiles de largura por 4 de altura:
+-;   Maquinas (esq): $CC $CD / $DC $DD / $EC $ED / $FC $FD        Spawn (dir): $CE $CF / $DE $DF / $EE $EF / $FE $FF
++; As duas portas usam a MESMA arte, nas duas salas (2 tiles de largura por 4 de altura):
++;   FECHADA = a porta verde fechada:           $CC $CD / $DC $DD / $EC $ED / $FC $FD
++;   ABERTA  = a porta verde entreaberta:       $CE $CF / $DE $DF / $EE $EF / $FE $FF
++; (no mapa, a da Maquinas usa o desenho $CC.. e a do Spawn usa o $CE..)
+ ; ---- PAINEL HORIZONTAL (Enfermaria em cima, Sala de Maquinas embaixo) ----
+ ; FECHADA = cinza com 3 luzes ($AC..$AF / $BC..$BF). ABERTA = verde cheio ($8C..$8F / $9C..$9F).
+ 
+@@ -225,12 +226,12 @@ porta_tab_tile:
+     .byte $AC,$AD,$AE,$AF,$BC,$BD,$BE,$BF      ; painel horizontal (Enfermaria em cima, Maquinas embaixo)
+ ; coluna 2: tile FECHADA (sem a chave)
+ porta_tab_fechada:
+-    .byte $4E,$4F,$5E,$5F,$6E,$6F,$7E,$7F
+-    .byte $4E,$4F,$5E,$5F,$6E,$6F,$7E,$7F
++    .byte $CC,$CD,$DC,$DD,$EC,$ED,$FC,$FD
++    .byte $CC,$CD,$DC,$DD,$EC,$ED,$FC,$FD
+     .byte $AC,$AD,$AE,$AF,$BC,$BD,$BE,$BF
+ ; coluna 3: tile ABERTA (com a chave)
+ porta_tab_aberta:
+-    .byte $CC,$CD,$DC,$DD,$EC,$ED,$FC,$FD
++    .byte $CE,$CF,$DE,$DF,$EE,$EF,$FE,$FF
+     .byte $CE,$CF,$DE,$DF,$EE,$EF,$FE,$FF
+     .byte $8C,$8D,$8E,$8F,$9C,$9D,$9E,$9F
+ ; coluna 4: grupo da linha (liga e desliga junto em porta_open)

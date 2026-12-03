@@ -1,4 +1,9 @@
-# Patch 5: as portas começam fechadas e abrem quando o jogador as usa
+# Patches 5 e 6: as portas começam fechadas e abrem quando o jogador as usa
+
+> **Patch 6 (atualização):** a porta vertical (Spawn direita e Máquinas esquerda) fechada agora é a **porta verde fechada**
+> (`CC..FD`), e não mais o retângulo cinza de cantos arredondados (`4E..7F`). A aberta é a porta verde entreaberta
+> (`CE..FF`), igual nas duas salas. Só mudou a tabela de tiles em `src/portas.s`. Para quem já aplicou o patch 5:
+> `git apply --ignore-whitespace patches\6_porta_verde_fechada.patch` e `make`. Onde este texto diz `4E..7F`, vale `CC..FD`.
 
 Este patch vem **depois do patch 4** (pasta `chaves_nevoa_azul/`). Ele substitui só o item 3 do patch 4
 (painel de baixo da Máquinas sempre fechado). Névoa, ícone verde e chave azul continuam como estavam.
@@ -22,8 +27,8 @@ As 4 portas com desenho seguem a mesma regra:
 
 | Porta | Fechada | Aberta |
 |-------|---------|--------|
-| Spawn, direita | `4E 4F / 5E 5F / 6E 6F / 7E 7F` | `CE CF / DE DF / EE EF / FE FF` |
-| Máquinas, esquerda | `4E 4F / 5E 5F / 6E 6F / 7E 7F` | `CC CD / DC DD / EC ED / FC FD` |
+| Spawn, direita | porta verde fechada: `CC CD / DC DD / EC ED / FC FD` | entreaberta: `CE CF / DE DF / EE EF / FE FF` |
+| Máquinas, esquerda | porta verde fechada: `CC CD / DC DD / EC ED / FC FD` | entreaberta: `CE CF / DE DF / EE EF / FE FF` |
 | Enfermaria, cima | `AC AD AE AF / BC BD BE BF` (3 luzes) | `8C 8D 8E 8F / 9C 9D 9E 9F` (verde cheio) |
 | Máquinas, baixo | `AC AD AE AF / BC BD BE BF` (3 luzes) | `8C 8D 8E 8F / 9C 9D 9E 9F` (verde cheio) |
 
@@ -82,9 +87,9 @@ git push
 
 ## O que foi testado e o que não foi
 
-Testado **sem Mesen**: `ca65`/`ld65` de verdade e um simulador de NES em Python. A ROM `jogo_AOC_patch5.nes` é
+Testado **sem Mesen**: `ca65`/`ld65` de verdade e um simulador de NES em Python. A ROM `jogo_AOC_patch6.nes` é
 idêntica, byte a byte, à gerada depois de aplicar os patches 4 e 5 na main (cópias com final de linha LF e CRLF), e
-também à gerada pelo arquivo `4_e_5_juntos_sobre_a_main.patch`.
+também à gerada pelo arquivo `4_5_6_juntos_sobre_a_main.patch`.
 
 - **As 4 portas, com a chave:** começam fechadas; ao usar, o desenho vira aberto poucos quadros depois do aperto
   e a sala só troca depois de ~19 quadros com a porta aberta; na sala nova, a porta do outro lado está fechada.
